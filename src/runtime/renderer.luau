@@ -1,7 +1,16 @@
 local compat = require("../compat")
 local is_equal_rects = require("../rects/is_equal_rects")
 local types = require("../types")
-local Color3, Enum, Vector2, UDim, UDim2 = compat.Color3, compat.Enum, compat.Vector2, compat.UDim, compat.UDim2
+local Color3, ColorSequence, Enum, Instance, NumberSequence, Rect, Vector2, UDim, UDim2 =
+	compat.Color3,
+	compat.ColorSequence,
+	compat.Enum,
+	compat.Instance,
+	compat.NumberSequence,
+	compat.Rect,
+	compat.Vector2,
+	compat.UDim,
+	compat.UDim2
 
 type PoolInstance = {
 	instance: any,
@@ -24,6 +33,10 @@ const function pool_instance(class_name: string): PoolInstance
 end
 
 const function destroy_pool_instance(pooled: PoolInstance)
+	for _, modifier in pooled.modifiers do
+		destroy_pool_instance(modifier)
+	end
+	table.clear(pooled.modifiers)
 	if pooled.text_field_connection then
 		pooled.text_field_connection:Disconnect()
 	end
@@ -45,6 +58,7 @@ const DEFAULT_COLOR_FG = Color3.new(0, 0, 0)
 const DEFAULT_COLOR_SEQUENCE = ColorSequence.new(DEFAULT_COLOR_BG)
 const DEFAULT_NUMBER_SEQUENCE = NumberSequence.new(0)
 const DEFAULT_IMAGE_STYLE: types.ImageStyle = {}
+const DEFAULT_TILE_SIZE = UDim2.fromScale(1, 1)
 const ZERO_RECT = Rect.new()
 
 type PrimitiveRenderer = {
@@ -92,7 +106,7 @@ const PRIMITIVE_RENDERERS: { [types.PrimitiveKind]: PrimitiveRenderer } = {
 		render = function(pool, primitive)
 			const style = primitive.image_style :: types.ImageStyle or DEFAULT_IMAGE_STYLE
 			write(pool, "Image", primitive.image)
-			write(pool, "ImageColor3", primitive.color)
+			write(pool, "ImageColor3", primitive.color or DEFAULT_COLOR_BG)
 			write(pool, "ImageTransparency", primitive.transparency or 0)
 			write(pool, "ScaleType", style.scale_type or Enum.ScaleType.Stretch)
 			write(pool, "SliceCenter", style.slice_center or ZERO_RECT)
@@ -100,6 +114,7 @@ const PRIMITIVE_RENDERERS: { [types.PrimitiveKind]: PrimitiveRenderer } = {
 			write(pool, "ImageRectOffset", style.rect_offset or Vector2.zero)
 			write(pool, "ImageRectSize", style.rect_size or Vector2.zero)
 			write(pool, "ResampleMode", style.resample or Enum.ResamplerMode.Default)
+			write(pool, "TileSize", style.tile_size or DEFAULT_TILE_SIZE)
 		end,
 	},
 
@@ -201,7 +216,7 @@ const MODIFIERS: { [string]: Modifier } = {
 		class_name = "UIGradient",
 		render = function(pool, style: types.GradientStyle)
 			write(pool, "Color", style.color or DEFAULT_COLOR_SEQUENCE)
-			write(pool, "Offset", Vector2.new(style.offset_x, style.offset_y))
+			write(pool, "Offset", Vector2.new(style.offset_x or 0, style.offset_y or 0))
 			write(pool, "Rotation", style.rotation or 0)
 			write(pool, "Scale", style.scale or 1)
 			write(pool, "TileMode", style.tile or Enum.GradientTileMode.Clamp)
@@ -228,7 +243,7 @@ const MODIFIERS: { [string]: Modifier } = {
 			write(pool, "Color", style.color or DEFAULT_COLOR_FG)
 			write(pool, "Inset", style.inset or false)
 			write(pool, "Mode", style.mode)
-			write(pool, "BlurRadius", UDim.new(0, style.radius))
+			write(pool, "BlurRadius", UDim.new(0, style.radius or 0))
 			write(pool, "ShowBehindParent", style.show_behind_parent or false)
 			write(pool, "Spread", UDim2.fromOffset(style.spread_x or 0, style.spread_y or 0))
 			write(pool, "Transparency", style.transparency or 0)
@@ -238,10 +253,10 @@ const MODIFIERS: { [string]: Modifier } = {
 	round = {
 		class_name = "UICorner",
 		render = function(pool, style: types.RoundStyle)
-			write(pool, "TopLeftRadius", UDim.new(0, style.top_left))
-			write(pool, "TopRightRadius", UDim.new(0, style.top_right))
-			write(pool, "BottomLeftRadius", UDim.new(0, style.bottom_left))
-			write(pool, "BottomRightRadius", UDim.new(0, style.bottom_right))
+			write(pool, "TopLeftRadius", UDim.new(0, style.top_left or 0))
+			write(pool, "TopRightRadius", UDim.new(0, style.top_right or 0))
+			write(pool, "BottomLeftRadius", UDim.new(0, style.bottom_left or 0))
+			write(pool, "BottomRightRadius", UDim.new(0, style.bottom_right or 0))
 		end,
 	},
 }

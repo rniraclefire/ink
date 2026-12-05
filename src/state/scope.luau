@@ -138,6 +138,9 @@ function scope.once<T>(self: Scope, init: () -> T): T
 end
 
 function scope.set<T>(self: Scope, value: T): T
+	if self.pending_frame and self.pending_frame < self:frame() then
+		self.value = self.pending
+	end
 	self.pending = value
 	self.pending_frame = self:frame()
 	return value

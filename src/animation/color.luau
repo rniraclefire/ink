@@ -112,7 +112,10 @@ function color.compute_max_saturation(a: number, b: number): number
 		local f1 = wl * l_dS + wm * m_dS + ws * s_dS
 		local f2 = wl * l_dS2 + wm * m_dS2 + ws * s_dS2
 
-		S = S - f * f1 / (f1 * f1 - 0.5 * f * f2)
+		local denom = f1 * f1 - 0.5 * f * f2
+		if denom ~= 0 then
+			S = S - f * f1 / denom
+		end
 	end
 
 	return S
@@ -217,6 +220,14 @@ function color.find_gamut_intersection(a: number, b: number, L1: number, C1: num
 	return t
 end
 
+local function get_chroma(lab: Vector3): (number, number, number)
+	local C = math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z)
+	if C < 0.00001 then
+		return 0, 0, 0
+	end
+	return C, lab.Y / C, lab.Z / C
+end
+
 function color.gamut_clip_preserve_chroma(rgb: Vector3): Vector3
 	if rgb.X < 1 and rgb.Y < 1 and rgb.Z < 1 and rgb.X > 0 and rgb.Y > 0 and rgb.Z > 0 then
 		return rgb
@@ -225,11 +236,11 @@ function color.gamut_clip_preserve_chroma(rgb: Vector3): Vector3
 	local lab = color.linear_srgb_to_oklab(rgb)
 
 	local L = lab.X
-	local eps = 0.00001
-	local C = math.max(eps, math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z))
-	local a_ = if C == 0 then 0 else lab.Y / C
-	local b_ = if C == 0 then 0 else lab.Z / C
+	local C, a_, b_ = get_chroma(lab)
 	local L0 = math.clamp(L, 0, 1)
+	if C == 0 then
+		return color.oklab_to_linear_srgb(Vector3.new(L0, 0, 0))
+	end
 
 	local t = color.find_gamut_intersection(a_, b_, L, C, L0)
 	local L_clipped = L0 * (1 - t) + t * L
@@ -246,10 +257,10 @@ function color.gamut_clip_project_to_0_5(rgb: Vector3): Vector3
 	local lab = color.linear_srgb_to_oklab(rgb)
 
 	local L = lab.X
-	local eps = 0.00001
-	local C = math.max(eps, math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z))
-	local a_ = lab.Y / C
-	local b_ = lab.Z / C
+	local C, a_, b_ = get_chroma(lab)
+	if C == 0 then
+		return color.oklab_to_linear_srgb(Vector3.new(math.clamp(L, 0, 1), 0, 0))
+	end
 
 	local L0 = 0.5
 
@@ -268,10 +279,10 @@ function color.gamut_clip_project_to_L_cusp(rgb: Vector3): Vector3
 	local lab = color.linear_srgb_to_oklab(rgb)
 
 	local L = lab.X
-	local eps = 0.00001
-	local C = math.max(eps, math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z))
-	local a_ = lab.Y / C
-	local b_ = lab.Z / C
+	local C, a_, b_ = get_chroma(lab)
+	if C == 0 then
+		return color.oklab_to_linear_srgb(Vector3.new(math.clamp(L, 0, 1), 0, 0))
+	end
 
 	-- The cusp is computed here and in find_gamut_intersection, an optimised solution would only compute it once.
 	local L_cusp, C_cusp = color.find_cusp(a_, b_)
@@ -295,10 +306,10 @@ function color.gamut_clip_adaptive_L0_0_5(rgb: Vector3, alpha: number?): Vector3
 	local lab = color.linear_srgb_to_oklab(rgb)
 
 	local L = lab.X
-	local eps = 0.00001
-	local C = math.max(eps, math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z))
-	local a_ = lab.Y / C
-	local b_ = lab.Z / C
+	local C, a_, b_ = get_chroma(lab)
+	if C == 0 then
+		return color.oklab_to_linear_srgb(Vector3.new(math.clamp(L, 0, 1), 0, 0))
+	end
 
 	local Ld = L - 0.5
 	local e1 = 0.5 + math.abs(Ld) + alpha * C
@@ -320,10 +331,10 @@ function color.gamut_clip_adaptive_L0_L_cusp(rgb: Vector3, alpha: number?): Vect
 	local lab = color.linear_srgb_to_oklab(rgb)
 
 	local L = lab.X
-	local eps = 0.00001
-	local C = math.max(eps, math.sqrt(lab.Y * lab.Y + lab.Z * lab.Z))
-	local a_ = lab.Y / C
-	local b_ = lab.Z / C
+	local C, a_, b_ = get_chroma(lab)
+	if C == 0 then
+		return color.oklab_to_linear_srgb(Vector3.new(math.clamp(L, 0, 1), 0, 0))
+	end
 
 	-- The cusp is computed here and in find_gamut_intersection, an optimized solution would only compute it once.
 	local L_cusp, C_cusp = color.find_cusp(a_, b_)
@@ -385,11 +396,12 @@ end
 ]]
 
 function color.oklch_to_oklab(oklch: Vector3): Vector3
-	return Vector3.new(oklch.X, oklch.Y * math.cos(oklch.Z * math.tau), oklch.Y * math.sin(oklch.Z * math.tau))
+	local tau = math.pi * 2
+	return Vector3.new(oklch.X, oklch.Y * math.cos(oklch.Z * tau), oklch.Y * math.sin(oklch.Z * tau))
 end
 
 function color.oklab_to_oklch(oklab: Vector3): Vector3
-	return Vector3.new(oklab.X, math.sqrt(oklab.Y ^ 2 + oklab.Z ^ 2), (math.atan2(oklab.Z, oklab.Y) / math.tau) % 1)
+	return Vector3.new(oklab.X, math.sqrt(oklab.Y ^ 2 + oklab.Z ^ 2), (math.atan2(oklab.Z, oklab.Y) / (math.pi * 2)) % 1)
 end
 
 --[[
@@ -462,9 +474,7 @@ function color.readable(bg: Color3, dark: Color3?, light: Color3?): Color3
 	local d = dark or color.BLACK
 	local l = light or color.WHITE
 	local l_bg = color.luminance(bg)
-	return if color.contrast_luminance(l_bg, color.luminance(d))
-			>= color.contrast_luminance(l_bg, color.luminance(l))
-		then d
+	return if color.contrast_luminance(l_bg, color.luminance(d)) >= color.contrast_luminance(l_bg, color.luminance(l)) then d
 		else l
 end
 

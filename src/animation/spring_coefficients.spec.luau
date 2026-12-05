@@ -64,17 +64,26 @@ describe("spring_coefficients", function()
 	end)
 
 	it("gives the same result in one step as in many smaller steps", function()
-		const damping, speed = 0.6, 12
-		const pp, _, _, _ = spring_coefficients(0.5, damping, speed)
-		const one_x = pp
+		for _, damping in { 0.6, 1, 2 } do
+			const speed = 12
+			const pp, _, _, _ = spring_coefficients(0.5, damping, speed)
+			const one_x = pp
 
-		local x, v = 1, 0
-		const spp, spv, svp, svv = spring_coefficients(0.05, damping, speed)
-		for _ = 1, 10 do
-			x, v = x * spp + v * spv, x * svp + v * svv
+			local x, v = 1, 0
+			const spp, spv, svp, svv = spring_coefficients(0.05, damping, speed)
+			for _ = 1, 10 do
+				x, v = x * spp + v * spv, x * svp + v * svv
+			end
+
+			expect(near(one_x, x, 1e-9)).toBe(true)
 		end
+	end)
 
-		expect(near(one_x, x, 1e-9)).toBe(true)
+	it("stays finite and continuous when overdamped at low speed", function()
+		const t, speed = 0.1, 0.5
+		const pp, pv, vp, vv = spring_coefficients(t, 2, speed)
+		expect(pp == pp and pv == pv and vp == vp and vv == vv).toBe(true)
+		expect(near(displaced(t, 1.0001, speed), displaced(t, 1, speed), 1e-3)).toBe(true)
 	end)
 end)
 
