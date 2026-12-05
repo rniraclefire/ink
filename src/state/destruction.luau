@@ -1,3 +1,4 @@
+local compat = require("../compat")
 local log = require("../runtime/log")
 const destruction = {}
 destruction.destroy_methods = {
@@ -18,21 +19,19 @@ destruction.destroy_types = {
 
 	["function"] = function(fn: () -> ())
 		local co = coroutine.create(fn)
-		local success = coroutine.resume(co)
+		local success, err = coroutine.resume(co)
 
-		if success then
-			-- fallthrough
-		elseif coroutine.status(co) ~= "dead" then
+		if not success then
 			local source, line, name = debug.info(fn, "sln")
-			log.warn(log.messages.cleanup_error(name, line, source))
-		else
+			log.warn(log.messages.cleanup_error(name, line, source, err))
+		elseif coroutine.status(co) ~= "dead" then
 			local source, line, name = debug.info(fn, "sln")
 			log.warn(log.messages.cleanup_yielded(name, line, source))
 		end
 	end,
 
 	["thread"] = function(thread: thread)
-		pcall(task.cancel, thread)
+		pcall(compat.task.cancel, thread)
 	end,
 
 	["table"] = function(tbl: { [any]: any })

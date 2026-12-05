@@ -6,7 +6,7 @@ const types = require("../types")
 --- Moves a composite by a pixel offset.
 const function translate(c: types.Composite, x: number?, y: number?): types.Composite
 	const offset = Vector2.new(x, y)
-	const out_primitives = table.create<<primitives.Primitive>>(#c.primitives)
+	const out_primitives = table.create<<types.Primitive>>(#c.primitives)
 	for _, primitive in c.primitives do
 		primitive = table.clone(primitive)
 		primitive.bounds = Rect.new(primitive.bounds.Min + offset, primitive.bounds.Max + offset)

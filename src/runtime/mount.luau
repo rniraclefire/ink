@@ -31,6 +31,7 @@ const function mount(
 	const function destroy()
 		input:destroy()
 		view:destroy()
+		root:destroy()
 	end
 
 	return render, destroy

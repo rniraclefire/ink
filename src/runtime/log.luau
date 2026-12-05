@@ -44,7 +44,7 @@ log.messages = {
 	end,
 
 	cleanup_error = function(name: string?, line: number, source: string, err: unknown)
-		return "cleanup_yielded", `error in {format_function_name(name)} from line {line} of {source}: {err}`
+		return "cleanup_error", `error in {format_function_name(name)} from line {line} of {source}: {err}`
 	end,
 
 	cleanup_yielded = function(name: string?, line: number, source: string)

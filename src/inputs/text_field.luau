@@ -9,7 +9,7 @@ const function new(): types.TextField
 		bounds = Rect.new(),
 		value = nil,
 		selection_start = -1,
-		cursor = -1,
+		selection_cursor = -1,
 		focused = false,
 		changed = false,
 		submitted = false,

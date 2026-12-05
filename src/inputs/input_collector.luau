@@ -88,11 +88,14 @@ function input_collector.new(source: types.InputSource, to_local: (Vector2) -> V
 	table.insert(
 		self.connections,
 		source.InputEnded:Connect(function(input)
-			if is_primary(input) then
-				self.touch = nil
+			const t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or (t == Enum.UserInputType.Touch and input == self.touch) then
+				if input == self.touch then
+					self.touch = nil
+				end
 				frame.down = false
 				self.pending_released = true
-			elseif input.UserInputType == Enum.UserInputType.Keyboard then
+			elseif t == Enum.UserInputType.Keyboard then
 				frame.keys_held[input.KeyCode] = nil
 			end
 		end)

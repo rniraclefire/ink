@@ -6,7 +6,7 @@ const function polyfill(api: string): never
 end
 
 const compat = {
-	is_roblox = game == nil,
+	is_roblox = game ~= nil,
 	is_lune = is_lune,
 
 	game = game or lune_roblox.Instance.new("DataModel") :: never,
