@@ -1,7 +1,8 @@
 local TweenService = game:GetService("TweenService")
 
-local scope = require("../runtime/scope")
 local lerp_types = require("./datatypes/lerp_types")
+local log = require("../runtime/log")
+local scope = require("../state/scope")
 
 export type State<T> = {
 	kind: string?,
@@ -21,6 +22,7 @@ const function new_state<T>(): State<T>
 	}
 end
 
+--- Animates towards a target over a fixed duration with easing, restarting from the current value when the target changes.
 const function tween<T>(
 	s: scope.Scope,
 	goal: T,
@@ -28,10 +30,10 @@ const function tween<T>(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 ): T
-	const state = s:once(new_state) :: State<T>
+	const state = s:once(new_state<<T>>)
 	const now = s:time()
 	const kind = typeof(goal)
-	const lerp = lerp_types[kind] or error(`Cannot tween a {kind}`)
+	const lerp = lerp_types[kind] or log.error(log.messages.cannot_animate(kind))
 
 	if state.kind ~= kind then
 		state.kind, state.initial, state.goal, state.current, state.start = kind, goal, goal, goal, now

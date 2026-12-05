@@ -1,15 +1,22 @@
+local map_primitives = require("../composites/map_primitives")
 local types = require("../types")
 
-const function round(c: types.Composite, amount: number | types.RoundStyle): types.Composite
-	const new_primitives = table.create<<types.Primitive>>(#c.primitives)
-	const style: types.RoundStyle = type(amount) == "table" and amount
-		or { tl = amount, tr = amount, bl = amount, br = amount }
-	for index, primitive in c.primitives do
-		primitive = table.clone(primitive)
+--- Rounds the corners of every primitive in a composite.
+const function round(
+	c: types.Composite,
+	top_left: number?,
+	top_right: number?,
+	bottom_left: number?,
+	bottom_right: number?
+): types.Composite
+	return map_primitives(c, function(primitive, style)
 		primitive.round = style
-		new_primitives[index] = primitive
-	end
-	return { primitives = new_primitives, bounds = c.bounds }
+	end, {
+		top_left = top_left,
+		top_right = top_right,
+		bottom_left = bottom_left,
+		bottom_right = bottom_right,
+	})
 end
 
 return round

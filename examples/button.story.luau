@@ -1,37 +1,40 @@
 const ink = require("../src")
 
-const BUTTON_STYLE: ink.TextStyle = {
-	size = 18,
-	font = Enum.Font.GothamBold,
-}
-
 const CONTROLS = {
 	label = "Continue Game",
-	color = Color3.fromHex("#18CB40"),
+	color = ink.color.INK_ORANGE,
 }
 
 return ink.ui_labs_story({
 	controls = CONTROLS,
 	render = function(properties: ink.StoryProperties<typeof(CONTROLS)>)
-		local content = ink.h_stack(
-			{
-				ink.image(ink.rect_sized(24, 24), "rbxassetid://8517323790"),
-				ink.align(ink.text(properties.controls.label, BUTTON_STYLE), ink.rect_sized(0, 24), nil, 0.5),
-			},
-			8
-		)
-		content = ink.pad_xy(content, 16, 12)
+		local s = properties.scope:key("button")
+
+		local content_height = ink.rem(s, 1.25)
+		local text_style = ink.expensive(s, function(_, text_size: number): ink.TextStyle
+			return {
+				size = text_size,
+				font = Enum.Font.GothamBold,
+			}
+		end, content_height)
+
+		local content = ink.h_stack({
+			ink.image(ink.rect_squared(content_height), "rbxassetid://8517323790"),
+			ink.text(properties.controls.label, text_style),
+		}, ink.rem(s, 0.5), ink.ALIGN_MID)
+		content = ink.pad(content, ink.edges.xy(ink.rem(s, 1.25), ink.rem(s, 1)))
 
 		local bg = ink.solid(content.bounds)
-		bg = ink.round(bg, 8)
+		bg = ink.round(bg, ink.corners.all(ink.rem(s, 1)))
 
 		local shadow = ink.solid(content.bounds)
-		shadow = ink.round(shadow, 8)
+		shadow = ink.round(shadow, ink.corners.all(ink.rem(s, 1)))
 
-		local hot, spot = ink.hotspot(properties.scope:key("hitbox"), bg.bounds)
+		local hit = ink.hit_region(properties.scope:key("hitbox"), bg.bounds)
 
-		const target_bg = if hot.state == Enum.GuiState.Hover then ink.color.shade(properties.controls.color, 0.05)
-			elseif hot.state == Enum.GuiState.Press then ink.color.shade(properties.controls.color, -0.05)
+		const target_bg = if hit.state == Enum.GuiState.Hover
+			then ink.color.shade(properties.controls.color, 0.05)
+			elseif hit.state == Enum.GuiState.Press then ink.color.shade(properties.controls.color, -0.05)
 			else properties.controls.color
 		const target_fg = ink.color.shade(target_bg, -0.25)
 
@@ -42,7 +45,7 @@ return ink.ui_labs_story({
 		local surface = ink.compose({ bg, content })
 		local inset = ink.tween(
 			properties.scope:key("inset"),
-			hot.state == Enum.GuiState.Press and 4 or 8,
+			ink.rem(s, hit.state == Enum.GuiState.Press and 0.25 or 0.5),
 			0.1,
 			Enum.EasingStyle.Quint
 		)
@@ -50,13 +53,13 @@ return ink.ui_labs_story({
 
 		const count_scope = properties.scope:key("count")
 		local count = count_scope:get(0)
-		if hot.clicked then
+		if hit.clicked then
 			count += 1
 			print(`{count}x presses`)
 		end
 		count_scope:set(count)
 
-		local button = ink.compose({ shadow, surface, spot }, shadow.bounds)
+		local button = ink.compose({ shadow, surface, hit }, shadow.bounds)
 		button = ink.align(button, properties.target_bounds, 0.5, 0.5)
 
 		return button

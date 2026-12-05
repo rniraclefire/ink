@@ -1,11 +1,7 @@
 local RunService = game:GetService("RunService")
 
-local rect_sized = require("../rects/rect_sized")
+local mount = require("./mount")
 local types = require("../types")
-local gui_object_renderer = require("./gui_object_renderer")
-local input_source_intent = require("./input_source_intent")
-local scope = require("./scope")
-local update_intent_state = require("./update_intent_state")
 
 type Cleanup = () -> ()
 
@@ -28,64 +24,51 @@ type GenericStory<C = nil> = {
 	render: (properties: GenericProperties) -> Cleanup?,
 }
 
-const function ui_lab_story<C>(story: types.Story<C>): GenericStory<C>
+--- Wraps a component as a UI Labs story.
+const function ui_labs_story<C>(story: types.Story<C>): GenericStory<C>
 	return {
 		name = story.name,
 		summary = story.summary,
 		cleanup = story.cleanup,
 		controls = story.controls,
 		render = function(generic_properties)
-			const root_scope = scope.new()
-			const renderer = gui_object_renderer.new(generic_properties.target)
+			const target = generic_properties.target
 
 			const catcher = Instance.new("Frame")
 			catcher.Name = "InkInputCatcher"
 			catcher.BackgroundTransparency = 1
 			catcher.Size = UDim2.fromScale(1, 1)
 			catcher.ZIndex = 2_000_000_000
-			catcher.Active = true
-			catcher.Parent = generic_properties.target
+			catcher.Active = false
+			catcher.Parent = target
 
-			const intent = input_source_intent.new(
-				catcher,
-				function(point)
-					return point - generic_properties.target.AbsolutePosition
-				end
-			)
-
-			const ink_properties: types.StoryProperties<C> = {
-				controls = table.clone(generic_properties.controls) :: types.ProcessControls<C>,
-				target = generic_properties.target,
+			const properties: types.StoryProperties<C> = {
+				controls = generic_properties.controls :: any,
+				target = target,
 				target_bounds = Rect.new(),
-				scope = root_scope,
+				scope = nil :: any, -- set by mount on the first frame
 			}
 
 			const unsubscribe = generic_properties.subscribe(function(values)
-				ink_properties.controls = values :: any
+				properties.controls = values :: any
 			end)
 
-			const connection = RunService.PreRender:Connect(function(dt: number)
-				ink_properties.target_bounds = rect_sized(
-					generic_properties.target.AbsoluteSize.X,
-					generic_properties.target.AbsoluteSize.Y
-				)
-
-				root_scope:next(dt)
-				update_intent_state(intent.state, intent:take())
-				const composite = story.render(ink_properties)
-				intent:commit(composite)
-				renderer:render(composite)
+			const render, unmount = mount(target, catcher, function(s, bounds)
+				properties.scope = s
+				properties.target_bounds = bounds
+				return story.render(properties)
 			end)
+
+			const connection = RunService.PreRender:Connect(render)
 
 			return function()
 				connection:Disconnect()
-				renderer:destroy()
-				intent:destroy()
-				catcher:Destroy()
+				unmount()
 				unsubscribe()
+				catcher:Destroy()
 			end
 		end,
 	}
 end
 
-return ui_lab_story
+return ui_labs_story

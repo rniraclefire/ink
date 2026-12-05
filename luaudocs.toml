@@ -1,5 +1,5 @@
 title = "Ink"
-description = "Zero-hierachy immediate-mode UI library for Roblox and Vortex."
+description = "Roblox UI beyond instance trees."
 
 [source]
 entries = ["src"]
@@ -8,16 +8,21 @@ entries = ["src"]
 url = "https://github.com/teamfireworks/ink"
 
 [site]
-siteTitle = "Ink"
-# logo = "/logo.svg"
-# favicon = "/favicon.ico"
-# ogImage = "/og.png"
+siteTitle = false
+logo = "/wordmark.png"
+favicon = "/social.png"
+ogImage = "/social.png"
 footer = { copyright = "Copyright © 2026 Team Fireworks Games" }
 
 [[site.nav]]
 text = "Guide"
-link = "/guide/getting-started"
+link = "/guide/getting-started/introduction"
 activeMatch = "^/guide/"
+
+[[site.nav]]
+text = "API"
+link = "/api"
+activeMatch = "^/api/"
 
 # Extra head tags on every page (analytics, site verification).
 # [[site.head]]
@@ -33,7 +38,7 @@ linkRobloxTypes = true
 # dir = ".luaudocs"
 # Published site URL: enables sitemap.xml and, for project pages
 # (user.github.io/repo/), derives the base path.
-# url = "https://ink.teamfireworks.org"
+url = "https://ink.teamfireworks.org"
 # Keep .vitepress/generated/readme.md, a copy of README.md (moonwave hide
 # markers honored), fresh for an index.md that @includes it.
 # includeReadme = true

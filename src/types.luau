@@ -1,4 +1,4 @@
-local scope = require("./runtime/scope")
+local scope = require("./state/scope")
 
 -- Utility
 
@@ -8,9 +8,49 @@ export type Pack<T = unknown> = { [number]: T, n: number }
 
 -- Styling
 
-export type RoundStyle = { tl: number?, tr: number?, bl: number?, br: number? }
+export type GradientStyle = {
+	color: ColorSequence?,
+	offset_x: number?,
+	offset_y: number?,
+	rotation: number?,
+	scale: number?,
+	tile: Enum.GradientTileMode?,
+	transparency: NumberSequence?,
+	type: Enum.GradientType?,
+}
 
-export type TextStyle = { size: number, font: Enum.Font }
+export type StrokeStyle = {
+	color: Color3?,
+	gradient: GradientStyle?,
+	mode: Enum.ApplyStrokeMode?,
+	thickness: number?,
+	transparency: number?,
+}
+
+export type ShadowStyle = {
+	color: Color3?,
+	inset: boolean?,
+	mode: Enum.ApplyShadowMode,
+	radius: number?,
+	show_behind_parent: boolean?,
+	spread_x: number?,
+	spread_y: number?,
+	transparency: number?,
+}
+
+export type RoundStyle = {
+	top_left: number?,
+	top_right: number?,
+	bottom_left: number?,
+	bottom_right: number?,
+}
+
+export type TextStyle = {
+	size: number,
+	font: Enum.Font,
+	max_width: number?,
+	align_x: Enum.TextXAlignment?,
+}
 
 export type ImageStyle = {
 	scale_type: Enum.ScaleType?,
@@ -24,34 +64,53 @@ export type ImageStyle = {
 
 -- Composites
 
+export type PrimitiveKind = "solid" | "text" | "image" | "hit_region" | "text_field"
+
 export type Primitive = {
+	kind: PrimitiveKind,
+
 	bounds: Rect,
 	clip: Rect?,
+
 	color: Color3?,
 	transparency: number?,
-	round: RoundStyle?,
 	rotation: number?,
+
+	round: RoundStyle?,
+	gradient: GradientStyle?,
+	shadow: ShadowStyle?,
+	stroke: StrokeStyle?,
+
 	text: string?,
 	text_style: TextStyle?,
+	text_wrapped: boolean?,
+
+	text_field: TextField?,
+	text_field_options: TextFieldOptions?,
+
 	image: string?,
 	image_style: ImageStyle?,
-	hotspot: Hotspot?,
-	hotspot_wheel: boolean?,
+
+	hit_region: HitRegion?,
+	hit_region_wheel: boolean?,
 }
 
-export type Composite = { primitives: { Primitive }, bounds: Rect }
+export type Composite = {
+	primitives: { Primitive },
+	bounds: Rect,
+}
 
--- Runtime
+export type Length = number | { read fr: number }
 
-export type Scope = scope.Scope
+-- Inputs
 
-export type IntentSource = {
+export type InputSource = {
 	read InputBegan: RBXScriptSignal<InputObject>,
 	read InputChanged: RBXScriptSignal<InputObject>,
 	read InputEnded: RBXScriptSignal<InputObject>,
 }
 
-export type Intent = {
+export type InputFrame = {
 	pointer: Vector2,
 	pointer_delta: Vector2,
 	down: boolean,
@@ -62,9 +121,13 @@ export type Intent = {
 	keys_pressed: { [Enum.KeyCode]: boolean },
 }
 
-export type IntentState = { hotspots: { Primitive }, active: Hotspot? }
+export type InputState = {
+	hit_regions: { Primitive },
+	active: HitRegion?,
+}
 
-export type Hotspot = {
+export type HitRegionOptions = { wheel: boolean? }
+export type HitRegion = Composite & {
 	state: Enum.GuiState,
 	clicked: boolean,
 	wheel: number,
@@ -73,7 +136,25 @@ export type Hotspot = {
 	bounds: Rect,
 }
 
-export type HotspotOptions = { wheel: boolean? }
+export type TextFieldOptions = { multiline: boolean?, editable: boolean? }
+export type TextField = Composite & {
+	value: string,
+	selection_start: number,
+	selection_cursor: number,
+	focused: boolean,
+	changed: boolean,
+	submitted: boolean,
+	state: Enum.GuiState,
+
+	pending_value: string?,
+	pending_selection_start: number?,
+	pending_selection_cursor: number?,
+	pending_focus: boolean?,
+}
+
+-- Runtime
+
+export type Scope = scope.Scope
 
 export type function ProcessControls(controls: type): type
 	const CONTROL_VALUE = types.singleton("ControlValue")
